@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>銀髮氣色色彩 & 防曬用藥小幫手</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入思源黑體 Noto Sans TC 與 Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 全域字體與高對比長輩友善設定 */
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 手機版單頁同步視窗比例（手機直向 3:4，桌面橫向 4:3） */
+    .studio-canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #0f172a;
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .studio-canvas-box {
+        aspect-ratio: 4 / 3;
+      }
+    }
+
+    #video,
+    #output_canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 自拍鏡頭水平鏡像翻轉 */
+    .mirror {
+      transform: scaleX(-1);
+    }
+
+    /* 8 色系小圓形按鈕樣式 */
+    .color-dot-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: 2px solid rgba(15, 23, 42, 0.22);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+
+    .color-dot-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .color-dot-btn.active {
+      outline: 3px solid #0f172a;
+      outline-offset: 2px;
+      transform: scale(1.14);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+    }
+
+    /* 長輩友善：春夏秋冬大型極簡季節按鈕 (最小高度 54px) */
+    .season-elder-btn {
+      min-height: 54px;
+      border-radius: 1rem;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .season-elder-btn:active {
+      transform: scale(0.97);
+    }
+
+    .season-elder-btn.active {
+      outline: 3.5px solid #0f172a;
+      background-color: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+      transform: scale(1.02);
+    }
+
+    /* 長輩友善：超大藥物檢核勾選框 (26px x 26px) */
+    input[type="checkbox"].elder-check {
+      width: 26px;
+      height: 26px;
+      accent-color: #0d9488;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- 精簡頂部標題與影像來源切換列（確保手機首屏同時容納人臉與所有控制按鈕） -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-500 via-amber-400 to-teal-500 flex items-center justify-center text-white text-sm font-black shadow-xs shrink-0">
+          藥妝
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black text-slate-900 leading-tight">
+            銀髮氣色色彩 & 防曬小幫手
+          </h1>
+          <span id="status-badge" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-amber-800">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            模型準備中...
+          </span>
+        </div>
+      </div>
+
+      <!-- 精簡影像來源按鈕列 -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-webcam" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold hover:bg-slate-800 active:scale-95 transition flex items-center gap-1 shadow-xs">
+          <span>📷</span>
+          <span>自拍鏡頭</span>
+        </button>
+
+        <label class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-sky-50 text-sky-950 border border-sky-300 text-xs sm:text-sm font-bold hover:bg-sky-100 active:scale-95 transition flex items-center gap-1 cursor-pointer">
+          <span>🖼️</span>
+          <span>選照片</span>
+          <input id="file-upload" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <select id="sample-select" aria-label="示範人像選擇" class="px-2 sm:px-3 py-2 rounded-xl bg-amber-50 text-amber-950 border border-amber-300 text-xs sm:text-sm font-bold focus:ring-2 focus:ring-amber-400 cursor-pointer">
+          <option value="">👤 示範人像</option>
+          <option value="spring">示範1：暖調亮白</option>
+          <option value="summer">示範2：冷調粉嫩</option>
+          <option value="autumn">示範3：暖調小麥</option>
+          <option value="winter">示範4：冷調白皙</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-5">
+
+    <!-- 友善光線提醒橫幅（僅在需要時出現） -->
+    <div id="warning-banner" class="hidden bg-amber-100 border-2 border-amber-400 text-amber-950 px-3.5 py-2.5 rounded-2xl text-sm sm:text-base font-bold flex items-center gap-2 shadow-xs">
+      <span class="text-xl shrink-0">💡</span>
+      <div id="warning-text">請面向光線充足的地方，讓臉部完整出現在畫面中間喔！</div>
+    </div>
+
+    <!-- 第一區塊：手機單屏左右並排互動試戴區（左側 60% 臉部畫面 + 右側 40% 色系與季節按鈕） -->
+    <section aria-label="虛擬色布試戴區" class="bg-white p-2.5 sm:p-4 rounded-3xl border-2 border-slate-200 shadow-sm">
+      <div class="grid grid-cols-12 gap-2.5 sm:gap-4 items-stretch">
+
+        <!-- 左側：攝影機 / 照片 / 虛擬領巾畫面 (佔 7/12 ≈ 58.3%) -->
+        <div class="col-span-7 flex flex-col justify-between">
+          <div class="studio-canvas-box shadow-md border border-slate-300">
+            <video id="video" class="mirror" autoplay playsinline muted></video>
+            <canvas id="output_canvas" class="mirror"></canvas>
+
+            <!-- 頂部精簡三區採樣狀態 -->
+            <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1 pointer-events-none z-10">
+              <span id="conf-display" class="bg-slate-900/80 backdrop-blur-xs text-amber-300 text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg">
+                準備就緒
+              </span>
+              <button id="btn-toggle-drape" type="button" class="pointer-events-auto bg-white/90 hover:bg-white text-slate-900 text-xs font-bold px-2.5 py-1 rounded-lg shadow-xs border border-slate-300">
+                隱藏領巾
+              </button>
+            </div>
+
+            <!-- 初始引導畫面 -->
+            <div id="placeholder-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/92 text-white p-3.5 text-center z-20">
+              <div class="text-4xl mb-2">🪞</div>
+              <h2 class="text-base sm:text-xl font-black mb-1.5 leading-snug">
+                點上方「自拍鏡頭」<br class="sm:hidden" />或直接體驗示範
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                右側點選春夏秋冬，即時看領巾襯托氣色的效果
+              </p>
+              <button type="button" id="btn-quick-demo" class="px-4 py-3 rounded-2xl bg-amber-400 text-slate-950 hover:bg-amber-300 text-sm sm:text-base font-black shadow-md active:scale-95 transition">
+                👤 立即體驗示範人像
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：8 色系小圓點 + 4 顆長輩友善季節按鈕 + 查看結果按鈕 (佔 5/12 ≈ 41.7%) -->
+        <div class="col-span-5 flex flex-col justify-between gap-2.5">
+
+          <!-- 1. 上方 8 色系小圓形按鈕（純色圓點、無多餘文字，預設橘色系） -->
+          <div class="bg-slate-50 p-2 sm:p-2.5 rounded-2xl border border-slate-200">
+            <div class="grid grid-cols-4 gap-2 place-items-center" id="color-family-grid" role="group" aria-label="選擇領巾色系">
+              <!-- 1. 橘色系 (預設選取) -->
+              <button type="button" data-family="orange" title="橘色系" aria-label="橘色系" class="color-dot-btn active" style="background-color: #FF7F50;"></button>
+              <!-- 2. 紅色系 -->
+              <button type="button" data-family="red" title="紅色系" aria-label="紅色系" class="color-dot-btn" style="background-color: #E11D48;"></button>
+              <!-- 3. 藍色系 -->
+              <button type="button" data-family="blue" title="藍色系" aria-label="藍色系" class="color-dot-btn" style="background-color: #2563EB;"></button>
+              <!-- 4. 綠色系 -->
+              <button type="button" data-family="green" title="綠色系" aria-label="綠色系" class="color-dot-btn" style="background-color: #16A34A;"></button>
+              <!-- 5. 黃色系 -->
+              <button type="button" data-family="yellow" title="黃色系" aria-label="黃色系" class="color-dot-btn" style="background-color: #FACC15;"></button>
+              <!-- 6. 紫色系 -->
+              <button type="button" data-family="purple" title="紫色系" aria-label="紫色系" class="color-dot-btn" style="background-color: #9333EA;"></button>
+              <!-- 7. 粉色系 -->
+              <button type="button" data-family="pink" title="粉色系" aria-label="粉色系" class="color-dot-btn" style="background-color: #F472B6;"></button>
+              <!-- 8. 棕色系 -->
+              <button type="button" data-family="brown" title="棕色系" aria-label="棕色系" class="color-dot-btn" style="background-color: #854D0E;"></button>
+            </div>
+          </div>
+
+          <!-- 2. 中間 4 顆長輩友善極簡季節按鈕（僅保留季節與顏色圓點示意） -->
+          <div class="flex-1 flex flex-col justify-center gap-2" id="season-buttons-col" role="group" aria-label="選擇四季色調">
+            <button type="button" data-season="spring" class="season-elder-btn active w-full px-3 bg-amber-50/90 border-2 border-amber-300 flex items-center justify-between">
+              <span class="text-xl sm:text-2xl font-black text-slate-900">🌸 春</span>
+              <span class="season-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm shrink-0" style="background-color: #FF8C69;"></span>
+            </button>
+
+            <button type="button" data-season="summer" class="season-elder-btn w-full px-3 bg-sky-50/90 border-2 border-sky-300 flex items-center justify-between">
+              <span class="text-xl sm:text-2xl font-black text-slate-900">🌊 夏</span>
+              <span class="season-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm shrink-0" style="background-color: #F4A488;"></span>
+            </button>
+
+            <button type="button" data-season="autumn" class="season-elder-btn w-full px-3 bg-orange-50/90 border-2 border-orange-300 flex items-center justify-between">
+              <span class="text-xl sm:text-2xl font-black text-slate-900">🍁 秋</span>
+              <span class="season-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm shrink-0" style="background-color: #C85A32;"></span>
+            </button>
+
+            <button type="button" data-season="winter" class="season-elder-btn w-full px-3 bg-indigo-50/90 border-2 border-indigo-300 flex items-center justify-between">
+              <span class="text-xl sm:text-2xl font-black text-slate-900">❄️ 冬</span>
+              <span class="season-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm shrink-0" style="background-color: #E85D04;"></span>
+            </button>
+          </div>
+
+          <!-- 3. 下方突出之「查看結果」主按鈕 -->
+          <button id="btn-view-report" type="button" class="min-h-[54px] w-full rounded-2xl bg-rose-600 text-white hover:bg-rose-700 px-2.5 py-3 text-base sm:text-lg font-black shadow-md active:scale-95 transition flex items-center justify-center gap-1.5">
+            <span>📋</span>
+            <span>查看結果</span>
+          </button>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 第二區塊：完整個人色彩與防曬分析報告（點擊「查看結果」後鎖定顯示，不跳動） -->
+    <section id="report-section" aria-label="完整分析報告">
+      <!-- 尚未點擊查看結果時的簡潔提示卡 -->
+      <div id="pre-report-card" class="bg-white p-5 rounded-3xl border-2 border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-lg text-xs sm:text-sm font-black bg-amber-100 text-amber-950">
+            試戴中（數值背景穩定記錄中）
+          </span>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900 mt-1.5">
+            試完「春、夏、秋、冬」四種感覺後，請按上方「查看結果」
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-0.5">
+            按下後數值會固定不跳動，並為您列出最適合的衣服顏色、妝容與藥師防曬建議。
+          </p>
+        </div>
+        <span id="live-detect-pill" class="px-3.5 py-1.5 rounded-full text-sm font-bold bg-slate-100 text-slate-600 shrink-0">
+          等待偵測臉部
+        </span>
+      </div>
+
+      <!-- 點擊「查看結果」後展開的鎖定版完整報告卡片 -->
+      <div id="final-report-card" class="hidden bg-white p-5 sm:p-6 rounded-3xl border-2 border-rose-300 shadow-md space-y-5">
+        <div class="flex items-start justify-between gap-3 border-b-2 border-slate-100 pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-block px-3 py-1 rounded-xl text-xs sm:text-sm font-black bg-rose-600 text-white">
+                🔒 已鎖定完整分析報告
+              </span>
+              <span class="text-xs font-bold text-slate-500">數值已固定不跳動</span>
+            </div>
+            <h2 id="result-season" class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+              🌸 春季暖亮型
+            </h2>
+            <p id="result-subtitle" class="text-base sm:text-lg text-slate-700 font-medium mt-1">
+              您的膚色帶有溫暖明亮的光澤，穿暖色系最顯年輕有精神！
+            </p>
+          </div>
+
+          <div class="flex flex-col items-center shrink-0">
+            <div id="skin-preview-chip" class="w-16 h-16 rounded-2xl border-2 border-slate-300 shadow-inner" style="background-color: #f3c6a5;"></div>
+            <span class="text-xs font-bold text-slate-600 mt-1">採樣膚色</span>
+          </div>
+        </div>
+
+        <!-- 語音朗讀 & 重新測試按鈕 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-speak" type="button" class="min-h-[56px] rounded-2xl bg-teal-600 text-white hover:bg-teal-700 px-4 text-lg font-black shadow active:scale-98 transition flex items-center justify-center gap-2">
+            <span>🔊 語音念出結果</span>
+          </button>
+          <button id="btn-retest" type="button" class="min-h-[56px] rounded-2xl bg-slate-100 text-slate-900 border-2 border-slate-300 hover:bg-slate-200 px-4 text-lg font-black active:scale-98 transition flex items-center justify-center gap-2">
+            <span>🔄 重新試戴測試</span>
+          </button>
+        </div>
+
+        <!-- 膚色冷暖光譜條與白話指標 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
+          <div class="flex justify-between text-base font-black">
+            <span class="text-sky-800">❄️ 偏冷白調</span>
+            <span id="undertone-label" class="text-slate-900">暖調氣色</span>
+            <span class="text-amber-800">☀️ 偏暖黃調</span>
+          </div>
+          <div class="h-4 w-full rounded-full bg-gradient-to-r from-sky-400 via-slate-200 to-amber-400 relative">
+            <div id="undertone-marker" class="w-6 h-6 rounded-full bg-slate-900 border-4 border-white shadow-md absolute top-1/2 -translate-y-1/2 -translate-x-1/2" style="left: 65%;"></div>
+          </div>
+          <div class="text-sm sm:text-base text-slate-800 flex flex-wrap justify-between gap-2 pt-1">
+            <span>膚色明亮度：<strong id="val-lightness" class="text-slate-950">--</strong></span>
+            <span>紫外線光敏度：<strong id="val-ita-simple" class="text-indigo-900">--</strong></span>
+          </div>
+          <div id="lab-technical-summary" class="text-xs text-slate-500 border-t border-slate-200 pt-2">
+            色度學參考值：--
+          </div>
+        </div>
+
+        <!-- 衣服穿搭 4 色與唇頰妝容建議 -->
+        <div class="bg-rose-50/90 border-2 border-rose-200 rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="text-lg sm:text-xl font-black text-rose-950">👗 適合您的衣服穿搭與妝容建議</div>
+          <p id="clothing-advice-text" class="text-base sm:text-lg text-slate-800 leading-relaxed"></p>
+          <p id="makeup-advice-text" class="bg-white/90 p-3.5 rounded-xl border border-rose-200 text-base font-bold text-slate-900 leading-relaxed"></p>
+
+          <div class="pt-1">
+            <div class="text-base font-black text-rose-950 mb-2">✨ 推薦穿著的 4 種好氣色衣服代表色：</div>
+            <div id="recommended-four-colors" class="grid grid-cols-4 gap-2.5 text-center"></div>
+          </div>
+        </div>
+
+        <!-- 藥師防曬係數與劑型建議 -->
+        <div class="bg-teal-50 border-2 border-teal-200 rounded-2xl p-4 sm:p-5 space-y-2">
+          <div class="text-lg sm:text-xl font-black text-teal-950">🧴 藥師建議的防曬與遮陽方式</div>
+          <p id="sunscreen-advice" class="text-base sm:text-lg text-slate-800 leading-relaxed"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第三區塊：長輩友善光敏感藥物檢核與藥學衛教聲明 -->
+    <section aria-label="光敏感用藥安全檢核" class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-slate-200 shadow-sm space-y-4">
+      <div>
+        <span class="inline-block px-3.5 py-1 rounded-xl text-sm font-black bg-teal-100 text-teal-900">
+          藥學系 × 銀髮健康關懷
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-2">
+          💊 光敏感用藥安全檢核
+        </h2>
+      </div>
+
+      <div class="space-y-3">
+        <div class="text-base sm:text-lg font-black text-slate-900">
+          請問您目前有在使用以下藥物或貼布嗎？（可複選）
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label class="flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" value="doxycycline" class="med-check elder-check" />
+            <span class="text-base sm:text-lg font-bold text-slate-800">四環黴素類抗生素（常見於痘痘或細菌感染）</span>
+          </label>
+          <label class="flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" value="nsaids" class="med-check elder-check" />
+            <span class="text-base sm:text-lg font-bold text-slate-800">消炎止痛藥或痠痛貼布（如 Ketoprofen 貼布）</span>
+          </label>
+          <label class="flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" value="diuretics" class="med-check elder-check" />
+            <span class="text-base sm:text-lg font-bold text-slate-800">部分降血壓利尿劑（Thiazide 類血壓藥）</span>
+          </label>
+          <label class="flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" value="retinoids" class="med-check elder-check" />
+            <span class="text-base sm:text-lg font-bold text-slate-800">外用或口服 A 酸（抗老或皮膚科藥膏）</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 藥物光敏感動態警示框 -->
+      <div id="med-alert-box" class="hidden bg-amber-100 border-2 border-amber-400 rounded-2xl p-4 space-y-2">
+        <div class="text-lg font-black text-amber-950">⚠️ 藥師貼心提醒：這類藥物怕曬太陽！</div>
+        <ul id="med-alert-list" class="list-disc pl-6 space-y-2 text-base sm:text-lg font-medium text-amber-950"></ul>
+      </div>
+
+      <!-- 學術與非醫療診斷聲明 -->
+      <div class="text-sm sm:text-base text-slate-600 bg-slate-100 p-4 rounded-2xl border border-slate-200 leading-relaxed">
+        <strong>藥學衛教與隱私保護聲明：</strong>本網頁為個人色彩互動與防曬健康教育工具，所有影像皆在您的手機或電腦本機端處理，<strong>不會上傳或儲存任何照片</strong>。分析結果受環境光線影響，僅供日常穿搭與防曬衛教參考，<strong>不構成任何醫療診斷或處方依據</strong>；若服藥後皮膚出現紅腫或發癢，請攜帶藥袋諮詢醫師或藥師。
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 應用程式邏輯 (ES Module 載入 Google MediaPipe Tasks Vision) -->
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("output_canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    // 離屏畫布：採樣膚色時不受領巾與標記圓點遮擋
+    const offscreenCanvas = document.createElement("canvas");
+    const offCtx = offscreenCanvas.getContext("2d", { willReadFrequently: true });
+
+    const statusBadge = document.getElementById("status-badge");
+    const warningBanner = document.getElementById("warning-banner");
+    const warningText = document.getElementById("warning-text");
+    const placeholderOverlay = document.getElementById("placeholder-overlay");
+    const confDisplay = document.getElementById("conf-display");
+    const liveDetectPill = document.getElementById("live-detect-pill");
+
+    let faceLandmarker = null;
+    let runningMode = "VIDEO";
+    let isWebcamActive = false;
+    let showDrape = true;
+    let currentImageSource = null;
+    let lastVideoTime = -1;
+
+    // 預設選中「橘色系 (orange)」與「春季 (spring)」
+    let selectedFamily = "orange";
+    let selectedDrapeSeason = "spring";
+
+    // 背景持續平滑採樣的膚色快照（按下「查看結果」才鎖定）
+    let smoothedRgb = null;
+    let latestSampleSnapshot = null;
+    let isReportLocked = false;
+
+    // 8 種色系 × 春夏秋冬 4 種季節的對應色票矩陣
+    const COLOR_FAMILY_MATRIX = {
+      orange: {
+        label: "橘色系",
+        seasons: {
+          spring: { name: "亮珊瑚橘", hex: "#FF8C69" },
+          summer: { name: "柔粉蜜桃橘", hex: "#F4A488" },
+          autumn: { name: "溫暖赤陶橘", hex: "#C85A32" },
+          winter: { name: "鮮明正橘紅", hex: "#E85D04" }
+        }
+      },
+      red: {
+        label: "紅色系",
+        seasons: {
+          spring: { name: "暖陽番茄紅", hex: "#F94144" },
+          summer: { name: "玫瑰覆盆子", hex: "#C94A6A" },
+          autumn: { name: "復古楓葉磚紅", hex: "#9E2A2B" },
+          winter: { name: "寶石正紅莓果", hex: "#BE123C" }
+        }
+      },
+      blue: {
+        label: "藍色系",
+        seasons: {
+          spring: { name: "晴空水藍色", hex: "#60A5FA" },
+          summer: { name: "柔霧灰粉藍", hex: "#778DA9" },
+          autumn: { name: "復古孔雀藍", hex: "#2A6F97" },
+          winter: { name: "寶石皇家藍", hex: "#1D4ED8" }
+        }
+      },
+      green: {
+        label: "綠色系",
+        seasons: {
+          spring: { name: "嫩草蘋果綠", hex: "#84CC16" },
+          summer: { name: "薄荷蘇打綠", hex: "#6EE7B7" },
+          autumn: { name: "沉穩橄欖綠", hex: "#606C38" },
+          winter: { name: "祖母綠寶石", hex: "#047857" }
+        }
+      },
+      yellow: {
+        label: "黃色系",
+        seasons: {
+          spring: { name: "暖陽鵝黃", hex: "#FFD166" },
+          summer: { name: "檸檬粉奶黃", hex: "#FFF3B0" },
+          autumn: { name: "復古芥末黃", hex: "#DDA15E" },
+          winter: { name: "冰晶亮檸檬", hex: "#FDE047" }
+        }
+      },
+      purple: {
+        label: "紫色系",
+        seasons: {
+          spring: { name: "暖調紫羅蘭", hex: "#C084FC" },
+          summer: { name: "薰衣草粉紫", hex: "#B8A9C9" },
+          autumn: { name: "優雅梅子紫", hex: "#7E22CE" },
+          winter: { name: "皇家深葡萄紫", hex: "#4C1D95" }
+        }
+      },
+      pink: {
+        label: "粉色系",
+        seasons: {
+          spring: { name: "蜜桃櫻花粉", hex: "#FF9AA2" },
+          summer: { name: "玫瑰豆沙粉", hex: "#D48C9E" },
+          autumn: { name: "暖鮭魚粉棕", hex: "#D98A7C" },
+          winter: { name: "亮麗洋紅粉", hex: "#DB2777" }
+        }
+      },
+      brown: {
+        label: "棕色系",
+        seasons: {
+          spring: { name: "淺焦糖奶茶", hex: "#D4A373" },
+          summer: { name: "可可玫瑰灰棕", hex: "#9C7A7A" },
+          autumn: { name: "濃郁摩卡棕", hex: "#6F4E37" },
+          winter: { name: "深黑巧克力棕", hex: "#3E2723" }
+        }
+      }
+    };
+
+    // 完整報告四季穿搭、妝容與代表色資料庫
+    const REPORT_SEASON_DATA = {
+      spring: {
+        label: "🌸 春季暖亮型（適合明亮暖色）",
+        subtitle: "您的膚色帶有溫暖明亮的光澤，穿暖色系最顯年輕有精神！",
+        clothingAdvice: "【衣服穿搭建議】上衣首選「珊瑚橘、蜜桃粉、暖杏色、奶油象牙白」等明亮清透的暖色系；配戴亮金色或溫潤珍珠飾品，能讓臉部輪廓更顯澎潤有朝氣，建議避開太暗沉的黑灰色。",
+        makeupAdvice: "💄 唇頰妝容與配件：適合「珊瑚粉橘、水蜜桃色、暖杏色」口紅與腮紅，搭配自然象牙暖調底妝與金色鏡框，最能襯托好氣色！",
+        fourColors: [
+          { name: "珊瑚暖橘", hex: "#FF8C69" },
+          { name: "蜜桃粉紅", hex: "#FF9AA2" },
+          { name: "暖陽鵝黃", hex: "#FFD166" },
+          { name: "奶油象牙", hex: "#FFF1D0" }
+        ]
+      },
+      summer: {
+        label: "🌊 夏季冷柔型（適合粉嫩柔和色）",
+        subtitle: "您的膚色白皙柔和，穿低彩度的粉嫩冷色系最顯優雅氣質！",
+        clothingAdvice: "【衣服穿搭建議】上衣首選「薰衣草紫、柔霧粉藍、玫瑰豆沙粉、柔和純白」等清爽粉嫩色系；配戴銀色、白金或珍珠飾品，能襯托皮膚白皙通透，建議避開太刺眼的亮橘色。",
+        makeupAdvice: "💄 唇頰妝容與配件：適合「玫瑰豆沙、乾燥玫瑰粉、淡莓果色」口紅與淡粉色腮紅，搭配粉嫩白皙底妝與銀色／玫瑰金鏡框最顯高雅！",
+        fourColors: [
+          { name: "柔霧粉紫", hex: "#B8A9C9" },
+          { name: "柔霧灰藍", hex: "#778DA9" },
+          { name: "玫瑰豆沙", hex: "#D48C9E" },
+          { name: "薄荷蘇打", hex: "#98DDCA" }
+        ]
+      },
+      autumn: {
+        label: "🍁 秋季暖濃型（適合大地溫潤色）",
+        subtitle: "您的膚色溫潤健康，穿沉穩的大地色與復古暖色最顯高貴大方！",
+        clothingAdvice: "【衣服穿搭建議】上衣首選「赤陶橘、橄欖綠、暖燕麥米、焦糖棕」等溫暖大地色系；配戴霧面金色或琥珀飾品非常襯膚色，建議避開螢光粉紅或太冷的亮藍色。",
+        makeupAdvice: "💄 唇頰妝容與配件：適合「磚紅豆沙、肉桂奶茶、暖楓葉橘」口紅與暖杏棕腮紅，搭配琥珀色或霧金鏡框，展現溫柔沉穩的貴氣感！",
+        fourColors: [
+          { name: "溫暖赤陶", hex: "#C85A32" },
+          { name: "橄欖苔綠", hex: "#606C38" },
+          { name: "暖燕麥米", hex: "#E6CCB2" },
+          { name: "復古芥黃", hex: "#DDA15E" }
+        ]
+      },
+      winter: {
+        label: "❄️ 冬季冷豔型（適合俐落純淨色）",
+        subtitle: "您的五官與膚色對比鮮明，穿純淨飽滿的色系最顯精神俐落！",
+        clothingAdvice: "【衣服穿搭建議】上衣首選「寶石藍、正紅色、冰晶純白、深海軍藍」等色彩分明的衣服；配戴亮銀色或白金飾品能讓輪廓更立體有精神，建議避開混濁的土黃色。",
+        makeupAdvice: "💄 唇頰妝容與配件：適合「正紅莓果、酒紅玫瑰、冷調櫻桃紅」口紅，搭配清透冷白底妝與亮銀／黑框眼鏡，能讓整體氣色看起來精神飽滿！",
+        fourColors: [
+          { name: "寶石皇家藍", hex: "#1D4ED8" },
+          { name: "優雅莓果紅", hex: "#BE123C" },
+          { name: "冰晶純白色", hex: "#F1F5F9" },
+          { name: "祖母綠寶石", hex: "#047857" }
+        ]
+      }
+    };
+
+    // 三區皮膚採樣關鍵點（額頭、左臉頰、右臉頰，自動避開眼眉與嘴唇）
+    const SAMPLE_LANDMARKS = {
+      forehead: [10, 151, 9, 108, 337],
+      leftCheek: [116, 117, 118, 101, 50],
+      rightCheek: [345, 346, 347, 330, 280]
+    };
+
+    // 下顎與下巴輪廓點（用於貼合虛擬領巾）
+    const JAW_INDICES = [234, 93, 132, 58, 172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 288, 361, 323, 454];
+
+    // 初始化 Google MediaPipe FaceLandmarker
+    async function initMediaPipe() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+          minFaceDetectionConfidence: 0.4,
+          minFacePresenceConfidence: 0.4,
+          minTrackingConfidence: 0.4
+        });
+
+        statusBadge.className = "inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-emerald-800";
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>本機端隱私運算已就緒`;
+      } catch (err) {
+        statusBadge.className = "inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-rose-800";
+        statusBadge.innerHTML = `❌ 載入失敗，請確認網路`;
+      }
+    }
+
+    // sRGB 轉 CIE LAB 與 ITA°（Individual Typology Angle）光敏角度
+    function rgbToLab(r, g, b) {
+      let R = r / 255, G = g / 255, B = b / 255;
+      R = R > 0.04045 ? Math.pow((R + 0.055) / 1.055, 2.4) : R / 12.92;
+      G = G > 0.04045 ? Math.pow((G + 0.055) / 1.055, 2.4) : G / 12.92;
+      B = B > 0.04045 ? Math.pow((B + 0.055) / 1.055, 2.4) : B / 12.92;
+
+      let X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+      let Y = (R * 0.2126 + G * 0.7152 + B * 0.0722) / 1.00000;
+      let Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+
+      const f = (t) => t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116);
+      const L = (116 * f(Y)) - 16;
+      const a = 500 * (f(X) - f(Y));
+      const bVal = 200 * (f(Y) - f(Z));
+      const ita = Math.atan((L - 50) / (bVal || 0.001)) * (180 / Math.PI);
+      return { L, a, b: bVal, ita };
+    }
+
+    // 依據 CIE LAB 判定個人四季色彩
+    function classifySeason(L, a, b) {
+      const warmScore = b - (a * 0.45);
+      const isWarm = warmScore >= 11.5;
+      const isLight = L >= 63.0;
+      if (isWarm) return isLight ? "spring" : "autumn";
+      return isLight ? "summer" : "winter";
+    }
+
+    // 同步右側控制盤：8 色系圓點 & 4 顆極簡季節按鈕的色票圓圈
+    function syncControlsUI() {
+      document.querySelectorAll(".color-dot-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.family === selectedFamily);
+      });
+
+      const familyObj = COLOR_FAMILY_MATRIX[selectedFamily];
+      document.querySelectorAll(".season-elder-btn").forEach(btn => {
+        const sKey = btn.dataset.season;
+        const tone = familyObj.seasons[sKey];
+        btn.classList.toggle("active", sKey === selectedDrapeSeason);
+        btn.querySelector(".season-swatch").style.backgroundColor = tone.hex;
+      });
+
+      if (!isWebcamActive && currentImageSource) {
+        processFrame(currentImageSource, performance.now());
+      }
+    }
+
+    // 點擊「查看結果」：鎖定當下最新平滑膚色數據，展開固定不跳動的完整報告
+    function generateLockedReport() {
+      if (!latestSampleSnapshot) {
+        warningBanner.classList.remove("hidden");
+        warningText.textContent = "請先點上方「自拍鏡頭」或「示範人像」，偵測到臉部後再按查看結果喔！";
+        return;
+      }
+
+      isReportLocked = true;
+      const { rgb, lab } = latestSampleSnapshot;
+      const { L, a, b, ita } = lab;
+
+      document.getElementById("skin-preview-chip").style.backgroundColor =
+        `rgb(${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)})`;
+
+      const warmScore = b - (a * 0.45);
+      const pct = Math.max(8, Math.min(92, ((warmScore - 5) / 15) * 100));
+      document.getElementById("undertone-marker").style.left = `${pct}%`;
+      document.getElementById("undertone-label").textContent =
+        pct > 56 ? "暖調氣色（偏黃/蜜桃）" : pct < 44 ? "冷調氣色（偏粉/白皙）" : "中性均衡氣色";
+
+      document.getElementById("val-lightness").textContent =
+        L >= 65 ? "明亮白皙" : L >= 52 ? "自然紅潤" : "健康小麥";
+
+      document.getElementById("lab-technical-summary").textContent =
+        `色度學參考值（已鎖定）：L* 明度 ${L.toFixed(1)} ｜ a* 紅綠軸 ${a.toFixed(1)} ｜ b* 黃藍軸 ${b.toFixed(1)} ｜ ITA° 光敏角 ${ita.toFixed(0)}°`;
+
+      const seasonKey = classifySeason(L, a, b);
+      const info = REPORT_SEASON_DATA[seasonKey];
+
+      document.getElementById("result-season").textContent = info.label;
+      document.getElementById("result-subtitle").textContent = info.subtitle;
+      document.getElementById("clothing-advice-text").textContent = info.clothingAdvice;
+      document.getElementById("makeup-advice-text").textContent = info.makeupAdvice;
+
+      const fourGrid = document.getElementById("recommended-four-colors");
+      fourGrid.innerHTML = info.fourColors.map(c => `
+        <div class="bg-white p-2.5 rounded-2xl border border-rose-200 shadow-xs">
+          <div class="w-10 h-10 rounded-full mx-auto border border-black/15 shadow-xs" style="background-color: ${c.hex};"></div>
+          <div class="text-xs sm:text-sm font-black text-slate-800 mt-1.5">${c.name}</div>
+        </div>
+      `).join("");
+
+      // 依據鎖定的 ITA° 光敏角度產生藥師防曬建議
+      let itaSimple = "";
+      let sunAdvice = "";
+      if (ita > 55) {
+        itaSimple = "高度敏感（極易曬紅）";
+        sunAdvice = "您的皮膚較白皙，對陽光紫外線非常敏感，曬太陽容易發紅或長斑。出門建議擦「SPF50+ / PA++++」廣譜防曬乳，並搭配寬邊遮陽帽與抗 UV 陽傘；冷白肌可選淡粉或薰衣草紫潤色防曬提升氣色。";
+      } else if (ita > 41) {
+        itaSimple = "中高度敏感（容易曬傷）";
+        sunAdvice = "您的皮膚對紫外線較敏感，散步或買菜時建議擦「SPF35～50 / PA+++」溫和物理性防曬（含氧化鋅），減少陽光造成皮膚乾燥老化與泛紅。";
+      } else if (ita > 28) {
+        itaSimple = "中度敏感（易曬黑長斑）";
+        sunAdvice = "您的皮膚具備基本防護力，但長期日曬仍容易暗沉與長老人斑。白天外出建議擦「SPF30～50 / PA+++」清爽水感防曬乳並加強保濕。";
+      } else {
+        itaSimple = "低度曬傷（易色素沉澱）";
+        sunAdvice = "您較不容易曬紅，但紫外線與可見光仍會造成深層斑點與皮膚乾燥。白天戶外活動建議使用「SPF50 / PA++++」無泛白型防曬並做好保濕。";
+      }
+      document.getElementById("val-ita-simple").textContent = itaSimple;
+      document.getElementById("sunscreen-advice").textContent = sunAdvice;
+
+      document.getElementById("pre-report-card").classList.add("hidden");
+      const finalCard = document.getElementById("final-report-card");
+      finalCard.classList.remove("hidden");
+      finalCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // 重新測試
+    function resetTestFlow() {
+      isReportLocked = false;
+      smoothedRgb = null;
+      window.speechSynthesis?.cancel();
+      document.getElementById("final-report-card").classList.add("hidden");
+      document.getElementById("pre-report-card").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // 從離屏畫布讀取三區平均膚色 RGB
+    function sampleSkinColor(landmarks, width, height) {
+      let totalR = 0, totalG = 0, totalB = 0, count = 0;
+      const allPoints = [
+        ...SAMPLE_LANDMARKS.forehead,
+        ...SAMPLE_LANDMARKS.leftCheek,
+        ...SAMPLE_LANDMARKS.rightCheek
+      ];
+
+      for (const idx of allPoints) {
+        const pt = landmarks[idx];
+        if (!pt) continue;
+        const cx = Math.floor(pt.x * width);
+        const cy = Math.floor(pt.y * height);
+
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const px = Math.min(width - 1, Math.max(0, cx + dx));
+            const py = Math.min(height - 1, Math.max(0, cy + dy));
+            const pixel = offCtx.getImageData(px, py, 1, 1).data;
+            totalR += pixel[0];
+            totalG += pixel[1];
+            totalB += pixel[2];
+            count++;
+          }
+        }
+      }
+      return count === 0 ? { r: 210, g: 180, b: 160 } : { r: totalR / count, g: totalG / count, b: totalB / count };
+    }
+
+    function shadeHexColor(hex, percent) {
+      const num = parseInt(hex.replace("#", ""), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+      const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+      const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+      return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+    }
+
+    // 繪製胸前虛擬領巾
+    function drawVirtualDrape(landmarks, width, height) {
+      if (!showDrape) return;
+
+      const currentTone = COLOR_FAMILY_MATRIX[selectedFamily].seasons[selectedDrapeSeason];
+      const jawPoints = JAW_INDICES.map(i => ({
+        x: landmarks[i].x * width,
+        y: landmarks[i].y * height + 8
+      }));
+      if (jawPoints.length < 5) return;
+
+      ctx.save();
+      ctx.beginPath();
+      const leftEar = jawPoints[0];
+      const rightEar = jawPoints[jawPoints.length - 1];
+      const faceWidth = Math.hypot(rightEar.x - leftEar.x, rightEar.y - leftEar.y);
+      const shoulderExpand = faceWidth * 0.62;
+
+      ctx.moveTo(Math.max(0, leftEar.x - shoulderExpand), height);
+      ctx.lineTo(Math.max(0, leftEar.x - shoulderExpand * 0.45), leftEar.y + faceWidth * 0.45);
+      for (let i = 2; i < jawPoints.length - 2; i++) {
+        ctx.lineTo(jawPoints[i].x, jawPoints[i].y);
+      }
+      ctx.lineTo(Math.min(width, rightEar.x + shoulderExpand * 0.45), rightEar.y + faceWidth * 0.45);
+      ctx.lineTo(Math.min(width, rightEar.x + shoulderExpand), height);
+      ctx.closePath();
+
+      const chin = jawPoints[Math.floor(jawPoints.length / 2)];
+      const grad = ctx.createLinearGradient(chin.x, chin.y, chin.x, height);
+      grad.addColorStop(0, currentTone.hex);
+      grad.addColorStop(1, shadeHexColor(currentTone.hex, -25));
+
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = shadeHexColor(currentTone.hex, 22);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 繪製三區採樣指示圓點
+    function drawSamplingOverlay(landmarks, width, height) {
+      const drawGroup = (indices, color) => {
+        ctx.fillStyle = color;
+        for (const idx of indices) {
+          const pt = landmarks[idx];
+          if (!pt) continue;
+          ctx.beginPath();
+          ctx.arc(pt.x * width, pt.y * height, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      drawGroup(SAMPLE_LANDMARKS.forehead, "#34d399");
+      drawGroup(SAMPLE_LANDMARKS.leftCheek, "#38bdf8");
+      drawGroup(SAMPLE_LANDMARKS.rightCheek, "#38bdf8");
+    }
+
+    function processFrame(sourceElement, timestampMs) {
+      if (!faceLandmarker) return;
+
+      const width = canvas.width;
+      const height = canvas.height;
+      offscreenCanvas.width = width;
+      offscreenCanvas.height = height;
+
+      offCtx.clearRect(0, 0, width, height);
+      offCtx.drawImage(sourceElement, 0, 0, width, height);
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(offscreenCanvas, 0, 0);
+
+      const results = runningMode === "VIDEO"
+        ? faceLandmarker.detectForVideo(offscreenCanvas, timestampMs)
+        : faceLandmarker.detect(offscreenCanvas);
+
+      if (results.faceLandmarks && results.faceLandmarks.length > 0) {
+        const landmarks = results.faceLandmarks[0];
+        const nose = landmarks[1];
+        const inFrame = nose && nose.x > 0.1 && nose.x < 0.9 && nose.y > 0.1 && nose.y < 0.9;
+        confDisplay.textContent = inFrame ? "✅ 偵測清楚" : "⚠️ 請靠近一點";
+
+        liveDetectPill.className = "px-3.5 py-1.5 rounded-full text-sm font-bold bg-emerald-100 text-emerald-900 shrink-0";
+        liveDetectPill.textContent = "✅ 已偵測到臉部";
+
+        if (!isReportLocked) {
+          const rawRgb = sampleSkinColor(landmarks, width, height);
+          if (!smoothedRgb) {
+            smoothedRgb = { ...rawRgb };
+          } else {
+            smoothedRgb.r = smoothedRgb.r * 0.8 + rawRgb.r * 0.2;
+            smoothedRgb.g = smoothedRgb.g * 0.8 + rawRgb.g * 0.2;
+            smoothedRgb.b = smoothedRgb.b * 0.8 + rawRgb.b * 0.2;
+          }
+          const lab = rgbToLab(smoothedRgb.r, smoothedRgb.g, smoothedRgb.b);
+          latestSampleSnapshot = { rgb: { ...smoothedRgb }, lab };
+
+          if (lab.L < 32 || lab.L > 90) {
+            warningBanner.classList.remove("hidden");
+            warningText.textContent = lab.L < 32
+              ? "目前光線有點暗喔！建議開燈或面向窗戶，分析結果會更準確。"
+              : "臉部光線太亮反光了，稍微避開直射燈光會更準確喔！";
+          } else {
+            warningBanner.classList.add("hidden");
+          }
+        }
+
+        drawVirtualDrape(landmarks, width, height);
+        drawSamplingOverlay(landmarks, width, height);
+      } else {
+        confDisplay.textContent = "尋找臉部中...";
+        liveDetectPill.className = "px-3.5 py-1.5 rounded-full text-sm font-bold bg-amber-100 text-amber-900 shrink-0";
+        liveDetectPill.textContent = "尋找臉部中...";
+        warningBanner.classList.remove("hidden");
+        warningText.textContent = "畫面中還沒看到您的臉喔，請將臉部對準鏡頭中央！";
+      }
+    }
+
+    async function startWebcam() {
+      if (!faceLandmarker) return;
+      try {
+        currentImageSource = null;
+        document.getElementById("sample-select").value = "";
+        video.classList.add("mirror");
+        canvas.classList.add("mirror");
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 960 }, height: { ideal: 1280 }, facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+
+        if (runningMode !== "VIDEO") {
+          runningMode = "VIDEO";
+          await faceLandmarker.setOptions({ runningMode: "VIDEO" });
+        }
+
+        canvas.width = video.videoWidth || 480;
+        canvas.height = video.videoHeight || 640;
+        isWebcamActive = true;
+        placeholderOverlay.classList.add("hidden");
+        requestAnimationFrame(renderLoop);
+      } catch (err) {
+        warningBanner.classList.remove("hidden");
+        warningText.textContent = "未偵測到鏡頭或權限未開啟，已自動為您載入「示範人像」進行體驗！";
+        runStaticSource(createSamplePortrait("spring"));
+      }
+    }
+
+    function stopWebcam() {
+      isWebcamActive = false;
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      }
+    }
+
+    function renderLoop() {
+      if (!isWebcamActive) return;
+      if (video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        processFrame(video, performance.now());
+      }
+      requestAnimationFrame(renderLoop);
+    }
+
+    async function runStaticSource(imgSource) {
+      stopWebcam();
+      currentImageSource = imgSource;
+      smoothedRgb = null;
+      placeholderOverlay.classList.add("hidden");
+      video.classList.remove("mirror");
+      canvas.classList.remove("mirror");
+
+      if (runningMode !== "IMAGE") {
+        runningMode = "IMAGE";
+        await faceLandmarker.setOptions({ runningMode: "IMAGE" });
+      }
+
+      canvas.width = 480;
+      canvas.height = 640;
+      processFrame(imgSource, performance.now());
+    }
+
+    // 內建 3:4 直向比例示範人像生成器（支援春夏秋冬 4 種膚色基調）
+    function createSamplePortrait(preset) {
+      const presets = {
+        spring: { skin: "#F3C6A5", cheek: "#F29F80", hair: "#5C3A21", bg: "#FAF3E0" },
+        summer: { skin: "#F5D5D8", cheek: "#EAA8B8", hair: "#4A444B", bg: "#EEF4FA" },
+        autumn: { skin: "#D99B66", cheek: "#C47448", hair: "#3D2314", bg: "#F5EBE0" },
+        winter: { skin: "#EAD7D1", cheek: "#D98A9C", hair: "#2B2B30", bg: "#E2E8F0" }
+      };
+      const p = presets[preset] || presets.spring;
+      const off = document.createElement("canvas");
+      off.width = 480;
+      off.height = 640;
+      const c = off.getContext("2d");
+
+      c.fillStyle = p.bg;
+      c.fillRect(0, 0, 480, 640);
+
+      // 頭髮後層
+      c.fillStyle = p.hair;
+      c.beginPath();
+      c.ellipse(240, 265, 138, 175, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 脖子與肩膀
+      c.fillStyle = p.skin;
+      c.fillRect(195, 370, 90, 140);
+      c.beginPath();
+      c.ellipse(240, 565, 195, 95, 0, Math.PI, Math.PI * 2);
+      c.fill();
+
+      // 臉型橢圓
+      c.fillStyle = p.skin;
+      c.beginPath();
+      c.ellipse(240, 275, 106, 142, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 自然腮紅
+      c.fillStyle = p.cheek;
+      c.globalAlpha = 0.25;
+      c.beginPath();
+      c.arc(182, 298, 28, 0, Math.PI * 2);
+      c.arc(298, 298, 28, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1.0;
+
+      // 眉毛
+      c.strokeStyle = p.hair;
+      c.lineWidth = 5;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(172, 232);
+      c.quadraticCurveTo(196, 224, 218, 232);
+      c.moveTo(262, 232);
+      c.quadraticCurveTo(284, 224, 308, 232);
+      c.stroke();
+
+      // 眼睛
+      c.fillStyle = "#FFFFFF";
+      c.beginPath();
+      c.ellipse(196, 254, 19, 9.5, 0, 0, Math.PI * 2);
+      c.ellipse(284, 254, 19, 9.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#1E1B18";
+      c.beginPath();
+      c.arc(196, 254, 8, 0, Math.PI * 2);
+      c.arc(284, 254, 8, 0, Math.PI * 2);
+      c.fill();
+
+      // 鼻子陰影
+      c.strokeStyle = shadeHexColor(p.skin, -18);
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(240, 258);
+      c.lineTo(235, 304);
+      c.lineTo(246, 306);
+      c.stroke();
+
+      // 嘴唇
+      c.fillStyle = p.cheek;
+      c.beginPath();
+      c.ellipse(240, 345, 25, 9.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 前額瀏海
+      c.fillStyle = p.hair;
+      c.beginPath();
+      c.arc(240, 225, 108, Math.PI * 1.08, Math.PI * 1.92);
+      c.fill();
+
+      return off;
+    }
+
+    // 事件綁定
+    document.getElementById("btn-webcam").addEventListener("click", startWebcam);
+
+    document.getElementById("btn-quick-demo").addEventListener("click", () => {
+      document.getElementById("sample-select").value = "spring";
+      runStaticSource(createSamplePortrait("spring"));
+    });
+
+    document.getElementById("file-upload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => runStaticSource(img);
+      img.src = URL.createObjectURL(file);
+    });
+
+    document.getElementById("sample-select").addEventListener("change", (e) => {
+      if (!e.target.value) return;
+      runStaticSource(createSamplePortrait(e.target.value));
+    });
+
+    // 點擊 8 色系小圓形按鈕
+    document.querySelectorAll(".color-dot-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedFamily = btn.dataset.family;
+        showDrape = true;
+        document.getElementById("btn-toggle-drape").textContent = "隱藏領巾";
+        syncControlsUI();
+      });
+    });
+
+    // 點擊春夏秋冬大按鈕
+    document.querySelectorAll(".season-elder-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedDrapeSeason = btn.dataset.season;
+        showDrape = true;
+        document.getElementById("btn-toggle-drape").textContent = "隱藏領巾";
+        syncControlsUI();
+      });
+    });
+
+    document.getElementById("btn-toggle-drape").addEventListener("click", (e) => {
+      showDrape = !showDrape;
+      e.target.textContent = showDrape ? "隱藏領巾" : "顯示領巾";
+      if (!isWebcamActive && currentImageSource) processFrame(currentImageSource, performance.now());
+    });
+
+    // 查看結果 & 重新測試
+    document.getElementById("btn-view-report").addEventListener("click", generateLockedReport);
+    document.getElementById("btn-retest").addEventListener("click", resetTestFlow);
+
+    // 語音念出結果
+    document.getElementById("btn-speak").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) {
+        warningBanner.classList.remove("hidden");
+        warningText.textContent = "您的瀏覽器目前不支援語音朗讀功能，請直接閱讀大字體報告喔！";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const seasonTitle = document.getElementById("result-season").textContent;
+      const clothAdvice = document.getElementById("clothing-advice-text").textContent;
+      const makeupAdvice = document.getElementById("makeup-advice-text").textContent;
+      const sunAdvice = document.getElementById("sunscreen-advice").textContent;
+      const msg = new SpeechSynthesisUtterance(
+        `您的分析報告結果是${seasonTitle}。${clothAdvice}。${makeupAdvice}。另外藥師提醒您，${sunAdvice}`
+      );
+      msg.lang = "zh-TW";
+      msg.rate = 0.9;
+      window.speechSynthesis.speak(msg);
+    });
+
+    // 光敏感藥物衛教提醒
+    const MED_NOTES = {
+      doxycycline: "四環黴素類抗生素：服藥期間與停藥後 5 天內對陽光很敏感，出門請擦高係數防曬並戴遮陽帽。",
+      nsaids: "消炎止痛藥／痠痛貼布：貼過貼布的皮膚即使撕掉後兩週內，照到太陽仍可能紅腫發癢，請用長袖衣物遮住。",
+      diuretics: "降血壓利尿劑：部分血壓藥會增加皮膚對紫外線的敏感度，白天散步或種花時請注意遮陽與防曬。",
+      retinoids: "外用或口服 A 酸：會讓皮膚角質變薄、更容易曬傷，外用藥膏建議晚上擦，白天務必擦溫和防曬乳。"
+    };
+
+    document.querySelectorAll(".med-check").forEach(chk => {
+      chk.addEventListener("change", () => {
+        const checked = Array.from(document.querySelectorAll(".med-check:checked")).map(c => c.value);
+        const alertBox = document.getElementById("med-alert-box");
+        const alertList = document.getElementById("med-alert-list");
+
+        if (checked.length === 0) {
+          alertBox.classList.add("hidden");
+        } else {
+          alertBox.classList.remove("hidden");
+          alertList.innerHTML = checked.map(k => `<li>${MED_NOTES[k]}</li>`).join("");
+        }
+      });
+    });
+
+    window.addEventListener("load", () => {
+      syncControlsUI();
+      initMediaPipe();
+    });
+  </script>
+</body>
+</html>
