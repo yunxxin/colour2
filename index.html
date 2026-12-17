@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>colour2｜四季色彩與光敏感用藥小幫手</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --ok: #15803d;
+      --border: #cbd5e1;
+      --accent-color: #f97316; /* 預設橘色 */
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .header-sub {
+      margin: 4px 0 0;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* 主區：左臉右鈕單頁配置 */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    /* 左側：臉部/色布預覽區 */
+    .preview-stage {
+      position: relative;
+      min-height: 290px;
+      border-radius: 14px;
+      border: 4px solid var(--accent-color);
+      background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .face-avatar {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: #fde68a;
+      border: 3px solid #d97706;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .drape-band {
+      width: 100%;
+      max-width: 280px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--accent-color);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .result-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      font-size: 16px;
+    }
+
+    /* 圓形色票（紅、藍、綠、黃、橘、紫、粉、棕） */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    .swatch-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 2px #94a3b8;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .swatch-btn.active {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 3px #0f172a;
+    }
+
+    /* 右側：長輩友善大按鈕 */
+    .season-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .big-btn {
+      min-height: 58px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .big-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ai-btn {
+      min-height: 54px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ai-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .report-btn {
+      min-height: 50px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 底部：OpenRouter API Key 欄位、報告與光敏感藥物衛教 */
+    .api-key-box {
+      margin-bottom: 14px;
+      padding: 14px;
+      border: 2px solid #94a3b8;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .api-key-label {
+      display: block;
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .api-key-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .api-key-row input {
+      flex: 1 1 220px;
+      min-height: 48px;
+      padding: 8px 12px;
+      font-size: 16px;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .api-key-row button {
+      min-height: 48px;
+      padding: 0 16px;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    #saveKeyBtn {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    #clearKeyBtn {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .api-key-status {
+      margin: 8px 0 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .report-panel {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 2px solid #93c5fd;
+      font-size: 16px;
+    }
+
+    .report-panel.show {
+      display: block;
+    }
+
+    .med-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .med-item {
+      padding: 12px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      font-size: 15px;
+    }
+
+    .disclaimer {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header-card">
+      <div>
+        <h1 class="header-title">四季色彩與光敏感用藥小幫手</h1>
+        <p class="header-sub">先選色票（預設橘色）→ 點選四季 → 查看穿搭、妝容、防曬與用藥提醒</p>
+      </div>
+      <div id="progressBadge" class="badge">已完成四季：0 / 4</div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左側：色布與四季預覽 -->
+      <section class="card" aria-label="色彩預覽區">
+        <h2 class="section-title">1. 色票與四季預覽</h2>
+        <div id="previewStage" class="preview-stage">
+          <div class="face-avatar" aria-hidden="true">😊</div>
+          <div id="drapeBand" class="drape-band">目前色票：橘色</div>
+          <div id="liveSummary" class="result-box">
+            <strong>目前季節：</strong>尚未選擇季節<br />
+            <strong>建議色系：</strong>暖橘、珊瑚、奶油白
+          </div>
+        </div>
+
+        <div class="swatch-row" role="group" aria-label="七色圓形色票">
+          <button type="button" class="swatch-btn" data-color="紅色" data-hex="#dc2626" title="紅色" aria-label="紅色" style="background:#dc2626;"></button>
+          <button type="button" class="swatch-btn" data-color="藍色" data-hex="#2563eb" title="藍色" aria-label="藍色" style="background:#2563eb;"></button>
+          <button type="button" class="swatch-btn" data-color="綠色" data-hex="#16a34a" title="綠色" aria-label="綠色" style="background:#16a34a;"></button>
+          <button type="button" class="swatch-btn" data-color="黃色" data-hex="#eab308" title="黃色" aria-label="黃色" style="background:#eab308;"></button>
+          <button type="button" class="swatch-btn active" data-color="橘色" data-hex="#f97316" title="橘色" aria-label="橘色" style="background:#f97316;"></button>
+          <button type="button" class="swatch-btn" data-color="紫色" data-hex="#9333ea" title="紫色" aria-label="紫色" style="background:#9333ea;"></button>
+          <button type="button" class="swatch-btn" data-color="粉色" data-hex="#ec4899" title="粉色" aria-label="粉色" style="background:#ec4899;"></button>
+          <button type="button" class="swatch-btn" data-color="棕色" data-hex="#854d0e" title="棕色" aria-label="棕色" style="background:#854d0e;"></button>
+        </div>
+      </section>
+
+      <!-- 右側：四季按鈕與操作 -->
+      <section class="card" aria-label="四季選擇與操作區">
+        <h2 class="section-title">2. 選擇季節與生成建議</h2>
+        <div class="season-grid" role="group" aria-label="四季按鈕">
+          <button type="button" class="big-btn" data-season="春">🌸 春</button>
+          <button type="button" class="big-btn" data-season="夏">☀️ 夏</button>
+          <button type="button" class="big-btn" data-season="秋">🍂 秋</button>
+          <button type="button" class="big-btn" data-season="冬">❄️ 冬</button>
+        </div>
+
+        <div class="action-stack">
+          <button type="button" id="aiAdviceBtn" class="ai-btn">✨ 產生穿搭、妝容與防曬建議</button>
+          <button type="button" id="openReportBtn" class="report-btn">📋 開啟完整報告（防曬・服飾・妝容）</button>
+        </div>
+
+        <div id="aiOutput" class="result-box" style="margin-top: 14px;">
+          點選上方「產生穿搭、妝容與防曬建議」，可透過 OpenRouter AI 產生個人化說明（若尚未輸入 API Key，會自動提供本機整理建議）。
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部：API Key、報告與光敏感藥物衛教 -->
+    <section class="card" aria-label="設定、報告與光敏感藥物提醒">
+      <h2 class="section-title">3. OpenRouter API Key 設定、完整報告與光敏感用藥</h2>
+
+      <div class="api-key-box">
+        <label for="openrouterKey" class="api-key-label">🔑 OpenRouter API Key（僅存於本機瀏覽器）</label>
+        <div class="api-key-row">
+          <input
+            type="password"
+            id="openrouterKey"
+            placeholder="請貼上 sk-or-v1-..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="toggleKeyBtn" aria-label="顯示或隱藏金鑰">顯示</button>
+          <button type="button" id="saveKeyBtn">儲存</button>
+          <button type="button" id="clearKeyBtn">清除</button>
+        </div>
+        <p id="apiKeyStatus" class="api-key-status">尚未設定 API Key</p>
+      </div>
+
+      <div id="reportPanel" class="report-panel" aria-live="polite">
+        <h3 style="margin: 0 0 8px; font-size: 18px;">📄 固定數值綜合報告（防曬・服飾・妝容）</h3>
+        <ul style="margin: 0; padding-left: 20px;">
+          <li><strong>防曬建議：</strong>SPF 50 / PA++++，戶外每 2 小時補擦一次，搭配寬帽沿與抗 UV 太陽眼鏡（防曬係數基準值：SPF 50）。</li>
+          <li><strong>服飾搭配：</strong>以選定色票為主色、淺米色或柔和中性色為底色，優先選擇透氣長袖與防曬外套。</li>
+          <li><strong>妝容建議：</strong>自然提亮氣色為主，唇頰色調與選定色票呼應，避免厚重粉感。</li>
+        </ul>
+      </div>
+
+      <h3 style="margin: 16px 0 6px; font-size: 18px;">💊 常見光敏感藥品提醒</h3>
+      <div class="med-list">
+        <div class="med-item"><strong>Doxycycline</strong>：可能增加日曬後紅疹或曬傷風險，外出請加強遮陽與防曬。</div>
+        <div class="med-item"><strong>NSAIDs</strong>：部分消炎止痛藥可能引起光敏感反應，戶外活動留意皮膚變化。</div>
+        <div class="med-item"><strong>Thiazide</strong>：利尿劑可能提高對陽光的敏感度，上午 10 點至下午 3 點減少曝曬。</div>
+        <div class="med-item"><strong>Amiodarone</strong>：心律不整用藥可能伴隨光敏感與膚色改變，務必做好防曬與定期追蹤。</div>
+      </div>
+
+      <p class="disclaimer">
+        ※ 本工具僅供色彩搭配與健康衛教參考，不取代醫師診斷或藥師個別用藥諮詢；若有皮膚紅腫、水泡或用藥疑慮，請洽詢醫師或藥師。
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "OPENROUTER_API_KEY";
+    const keyInput = document.getElementById("openrouterKey");
+    const toggleBtn = document.getElementById("toggleKeyBtn");
+    const saveBtn = document.getElementById("saveKeyBtn");
+    const clearBtn = document.getElementById("clearKeyBtn");
+    const statusEl = document.getElementById("apiKeyStatus");
+
+    const drapeBand = document.getElementById("drapeBand");
+    const liveSummary = document.getElementById("liveSummary");
+    const progressBadge = document.getElementById("progressBadge");
+    const aiAdviceBtn = document.getElementById("aiAdviceBtn");
+    const aiOutput = document.getElementById("aiOutput");
+    const openReportBtn = document.getElementById("openReportBtn");
+    const reportPanel = document.getElementById("reportPanel");
+
+    const seasonPresets = {
+      "春": { palette: "蜜桃橘、鵝黃、草綠、奶油白", makeup: "清透水光肌、暖珊瑚唇彩", sun: "SPF 50 / PA++++，日常通勤加強遮陽" },
+      "夏": { palette: "粉藍、薰衣草紫、玫瑰粉、冷灰白", makeup: "清爽柔霧妝、莓果或玫瑰粉氣色", sun: "SPF 50 / PA++++，豔陽下戴帽與撐傘" },
+      "秋": { palette: "焦糖棕、暖橘、橄欖綠、燕麥色", makeup: "絲絨暖棕眼影、磚紅或暖橘唇色", sun: "SPF 50 / PA++++，秋陽紫外線仍強需補擦" },
+      "冬": { palette: "正紅、寶藍、深紫、純白與深棕", makeup: "乾淨底妝、酒紅或正紅顯白唇色", sun: "SPF 50 / PA++++，高海拔或反光環境需防曬" }
+    };
+
+    let selectedColor = "橘色";
+    let selectedHex = "#f97316";
+    let selectedSeason = "";
+    const visitedSeasons = new Set();
+
+    function updateStatus(msg, isOk = false) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isOk ? "#15803d" : "#475569";
+    }
+
+    const savedKey = localStorage.getItem(STORAGE_KEY) || "";
+    if (savedKey) {
+      keyInput.value = savedKey;
+      updateStatus("已從本機載入 API Key", true);
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const isHidden = keyInput.type === "password";
+      keyInput.type = isHidden ? "text" : "password";
+      toggleBtn.textContent = isHidden ? "隱藏" : "顯示";
+    });
+
+    saveBtn.addEventListener("click", () => {
+      const val = keyInput.value.trim();
+      if (!val) {
+        updateStatus("請先貼上 API Key");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, val);
+      updateStatus("已儲存至本機瀏覽器", true);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      keyInput.value = "";
+      updateStatus("已清除 API Key");
+    });
+
+    function getOpenRouterApiKey() {
+      return keyInput.value.trim() || localStorage.getItem(STORAGE_KEY) || "";
+    }
+
+    function refreshPreview() {
+      document.documentElement.style.setProperty("--accent-color", selectedHex);
+      drapeBand.textContent = `目前色票：${selectedColor}`;
+      progressBadge.textContent = `已完成四季：${visitedSeasons.size} / 4`;
+
+      if (!selectedSeason) {
+        liveSummary.innerHTML = `
+          <strong>目前季節：</strong>尚未選擇季節<br />
+          <strong>選定色票：</strong>${selectedColor}
+        `;
+        return;
+      }
+
+      const info = seasonPresets[selectedSeason];
+      liveSummary.innerHTML = `
+        <strong>目前季節：</strong>${selectedSeason}季（選定色票：${selectedColor}）<br />
+        <strong>建議色系：</strong>${info.palette}
+      `;
+    }
+
+    document.querySelectorAll(".swatch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedColor = btn.dataset.color;
+        selectedHex = btn.dataset.hex;
+        refreshPreview();
+      });
+    });
+
+    document.querySelectorAll(".big-btn[data-season]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".big-btn[data-season]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedSeason = btn.dataset.season;
+        visitedSeasons.add(selectedSeason);
+        refreshPreview();
+      });
+    });
+
+    openReportBtn.addEventListener("click", () => {
+      reportPanel.classList.toggle("show");
+      if (reportPanel.classList.contains("show")) {
+        reportPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+
+    function buildFallbackAdvice() {
+      const season = selectedSeason || "春";
+      const info = seasonPresets[season];
+      return `
+        <strong>【本機建議｜${season}季 × ${selectedColor}】</strong><br />
+        • <strong>服飾：</strong>以「${selectedColor}」搭配 ${info.palette}，長輩穿著建議選擇親膚透氣布料與方便穿脫的款式。<br />
+        • <strong>妝容：</strong>${info.makeup}。<br />
+        • <strong>防曬與用藥：</strong>${info.sun}；若正服用 Doxycycline、NSAIDs、Thiazide 或 Amiodarone，請加強遮陽防曬。
+      `;
+    }
+
+    aiAdviceBtn.addEventListener("click", async () => {
+      const season = selectedSeason || "春";
+      const apiKey = getOpenRouterApiKey();
+
+      if (!apiKey) {
+        aiOutput.innerHTML = `${buildFallbackAdvice()}<br /><span style="color:#b45309;font-size:14px;">（提示：尚未輸入 OpenRouter API Key，已顯示本機建議）</span>`;
+        return;
+      }
+
+      aiAdviceBtn.disabled = true;
+      aiOutput.textContent = "正在向 OpenRouter 產生建議，請稍候...";
+
+      try {
+        const prompt = `你是親切且重視長輩友善與用藥安全的顧問。使用者目前選擇的色票是「${selectedColor}」，季節是「${season}季」。請用繁體中文簡潔列出：1. 服飾搭配建議 2. 妝容建議 3. 防曬建議（基準 SPF 50）與光敏感藥物（Doxycycline、NSAIDs、Thiazide、Amiodarone）提醒。`;
+
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+            "HTTP-Referer": window.location.origin || "https://yunxxin.github.io/colour2/",
+            "X-Title": "colour2"
+          },
+          body: JSON.stringify({
+            model: "openai/gpt-4o-mini",
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
+
+        const content = data?.choices?.[0]?.message?.content || "";
+        const safeHtml = content
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\n/g, "<br />");
+
+        aiOutput.innerHTML = `<strong>【OpenRouter AI 建議｜${season}季 × ${selectedColor}】</strong><br />${safeHtml}`;
+      } catch (err) {
+        aiOutput.innerHTML = `${buildFallbackAdvice()}<br /><span style="color:#b91c1c;font-size:14px;">（API 呼叫失敗：${err.message}，已改用本機建議）</span>`;
+      } finally {
+        aiAdviceBtn.disabled = false;
+      }
+    });
+
+    refreshPreview();
+  </script>
+</body>
+</html>
